@@ -4,3 +4,7 @@ discord.py
 fastapi[standard]
 python-dotenv
 httpx
+SQLAlchemy>=2.0,<3
+alembic>=1.16,<2
+PyMySQL[rsa]>=1.1,<2
+aio-pika>=9.4,<10
