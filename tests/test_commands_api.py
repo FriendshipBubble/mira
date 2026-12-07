@@ -84,9 +84,7 @@ class CommandsAPITests(unittest.TestCase):
 
         @app.get("/role-check")
         async def role_check(
-            context: dict = Depends(
-                auth.discord_authorization_wrapper(require_admin=True, required_role_id="role-1")
-            ),
+            context: dict = Depends(auth.discord_authorization_wrapper(require_admin=True, required_role_id="role-1")),
         ):
             return context["user"]
 
@@ -111,8 +109,11 @@ class CommandsAPITests(unittest.TestCase):
         self.assertEqual(
             record,
             {
-                "user_id": "user-1", "username": "tester", "method": "POST",
-                "path": "/message/", "status_code": 200,
+                "user_id": "user-1",
+                "username": "tester",
+                "method": "POST",
+                "path": "/message/",
+                "status_code": 200,
             },
         )
         for secret in ("query-secret", "user-access-token", "private message body", "forged-user"):

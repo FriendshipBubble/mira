@@ -131,14 +131,17 @@ async def get_discord_user_from_token(token: str | None) -> dict:
         )
 
     return await discord_oauth_get(
-        token, "/users/@me",
-        forbidden_detail="Discord session expired or invalid; sign in again", forbidden_status=401,
+        token,
+        "/users/@me",
+        forbidden_detail="Discord session expired or invalid; sign in again",
+        forbidden_status=401,
     )
 
 
 async def get_user_guilds_from_token(token: str) -> list[dict]:
     return await discord_oauth_get(
-        token, "/users/@me/guilds",
+        token,
+        "/users/@me/guilds",
         forbidden_detail="Discord guild access denied. Ensure OAuth scope includes guilds, then sign out and in again.",
     )
 
@@ -164,7 +167,8 @@ def is_admin_in_target_guild(guild_entry: dict) -> bool:
 
 async def get_current_member_in_target_guild(token: str) -> dict:
     return await discord_oauth_get(
-        token, f"/users/@me/guilds/{DISCORD_ADMIN_GUILD_ID}/member",
+        token,
+        f"/users/@me/guilds/{DISCORD_ADMIN_GUILD_ID}/member",
         forbidden_detail=(
             "Failed to verify role membership. Ensure OAuth scope includes "
             "guilds.members.read and user is in the configured server."

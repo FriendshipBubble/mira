@@ -48,4 +48,3 @@ if not TOKEN:
 
 if not DISCORD_ADMIN_GUILD_ID:
     raise RuntimeError("DISCORD_ADMIN_GUILD_ID is missing. Set it in your environment or .env file.")
-

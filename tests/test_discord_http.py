@@ -25,7 +25,9 @@ class DiscordLookupTests(unittest.IsolatedAsyncioTestCase):
 
     async def lookup(self, token="fake-user-token", path="/users/@me/guilds"):
         return await discord_http.discord_oauth_get(
-            token, path, forbidden_detail="Missing guilds scope; sign in again",
+            token,
+            path,
+            forbidden_detail="Missing guilds scope; sign in again",
         )
 
     async def test_save_then_list_reuses_successful_checks(self):
@@ -113,8 +115,11 @@ class DiscordLookupTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(raised.exception.headers["Retry-After"], expected)
 
     async def test_expired_session_scope_denial_and_outage_are_distinct(self):
-        for upstream, expected, message in ((401, 401, "session expired"), (403, 403, "Missing guilds scope"),
-                                            (500, 502, "try again shortly")):
+        for upstream, expected, message in (
+            (401, 401, "session expired"),
+            (403, 403, "Missing guilds scope"),
+            (500, 502, "try again shortly"),
+        ):
             self.client.get.return_value = httpx.Response(upstream, text="private upstream body")
             with self.assertRaises(HTTPException) as raised:
                 await self.lookup()

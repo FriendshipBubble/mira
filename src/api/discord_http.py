@@ -57,7 +57,8 @@ async def _fetch(key, token: str, path: str, *, forbidden_detail: str, forbidden
     try:
         async with httpx.AsyncClient(timeout=15) as client:
             response = await client.get(
-                f"https://discord.com/api{path}", headers={"Authorization": f"Bearer {token}"},
+                f"https://discord.com/api{path}",
+                headers={"Authorization": f"Bearer {token}"},
             )
     except httpx.RequestError as exc:
         logger.warning("Discord OAuth lookup unavailable (path=%s)", path)

@@ -54,8 +54,10 @@ class SaveReloadAuthorizationTests(unittest.TestCase):
         discord_http.oauth_cache.clear()
         self.addCleanup(discord_http.oauth_cache.clear)
         row = RandomCommand(
-            id=7, **DEFINITION,
-            created_at=datetime(2026, 10, 19), updated_at=datetime(2026, 10, 19),
+            id=7,
+            **DEFINITION,
+            created_at=datetime(2026, 10, 19),
+            updated_at=datetime(2026, 10, 19),
         )
         database = MagicMock(spec=random_commands.CommandDatabase)
         database.get_command_by_id.return_value = row
