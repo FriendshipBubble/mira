@@ -19,6 +19,12 @@ services:
       MYSQL_USER: ${MYSQL_USER:-mira}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+  mira:
+    build: .
+    image: mira:local
+    env_file: .env
+    environment:
+      APP_ENV: local
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
