@@ -31,8 +31,14 @@ DISCORD_REPORT_CHANNEL_ID = os.getenv("DISCORD_REPORT_CHANNEL_ID")
 DISCORD_ALLOWED_ROLE_ID = os.getenv("DISCORD_ALLOWED_ROLE_ID")
 DISCORD_AUTH_COOKIE_NAME = os.getenv("DISCORD_AUTH_COOKIE_NAME", "discord_access_token")
 
-# Shared secret for service-to-service calls (e.g. the frontend's background
-# worker) that cannot complete an interactive Discord OAuth flow.
+# Shared MySQL database. Validated when the database cog connects.
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+# Optional RabbitMQ broker for the message/emoji log; the logger cog stays idle when unset.
+RABBITMQ_URL = os.getenv("RABBITMQ_URL")
+MESSAGE_LOG_BUFFER_SIZE = int(os.getenv("MESSAGE_LOG_BUFFER_SIZE", "10000"))
+
+# Optional legacy machine credential; user-facing API routes require Discord OAuth.
 SERVICE_API_KEY = os.getenv("SERVICE_API_KEY")
 
 ADMINISTRATOR_PERMISSION = 0x00000008
@@ -43,5 +49,3 @@ if not TOKEN:
 if not DISCORD_ADMIN_GUILD_ID:
     raise RuntimeError("DISCORD_ADMIN_GUILD_ID is missing. Set it in your environment or .env file.")
 
-if not SERVICE_API_KEY:
-    raise RuntimeError("SERVICE_API_KEY is missing. Set it in your environment or .env file.")

@@ -27,7 +27,12 @@ class BubbleBot(commands.Bot):
             logger.warning("No cogs directory found at %s; skipping cog loading", self._cogs_path)
             return
 
-        for module in pkgutil.iter_modules([str(self._cogs_path)]):
+        # Static commands take precedence over commands configured in the database.
+        modules = sorted(
+            pkgutil.iter_modules([str(self._cogs_path)]),
+            key=lambda module: (module.name == "database_commands", module.name),
+        )
+        for module in modules:
             if module.name.startswith("_"):
                 continue
             extension = f"{self._cogs_package}.{module.name}"

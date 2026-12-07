@@ -1,10 +1,61 @@
 services:
-  mira:
-    build: .
-    image: mira:local
-    env_file: .env
+  # mira:
+  #   build: .
+  #   image: mira:local
+  #   env_file: .env
+  #   environment:
+  #     APP_ENV: local
+  #   depends_on:
+  #     mysql:
+  #       condition: service_healthy
+  #   ports:
+  #     - "8000:8000"
+  #   restart: unless-stopped
+
+  mysql:
+    image: mysql:8.4
     environment:
-      APP_ENV: local
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mira}
+      MYSQL_USER: ${MYSQL_USER:-mira}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     ports:
-      - "8000:8000"
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     restart: unless-stopped
+
+  # Message broker between Mira (publisher) and backend_2_0 (worker).
+  # Management UI: http://127.0.0.1:15672 (RABBITMQ_USER / RABBITMQ_PASSWORD).
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bubble}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+# Fixed network name so the separate backend_2_0 Compose project can join it.
+networks:
+  default:
+    name: bubble_local
+
+volumes:
+  mysql_data:
+  rabbitmq_data:

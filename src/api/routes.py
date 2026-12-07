@@ -7,7 +7,6 @@ from api.auth import (
     exchange_discord_oauth_code,
     get_discord_user_from_token,
     resolve_token,
-    verify_service_api_key,
 )
 from bot_runtime import send_message
 from commands import available_commands, describe_commands, get_command
@@ -80,7 +79,11 @@ async def create_item(
 
 
 @router.get("/commands")
-async def list_commands(auth_context: dict = Depends(verify_service_api_key)):
+async def list_commands(
+    auth_context: dict = Depends(
+        discord_authorization_wrapper(require_admin=True, required_role_id=DISCORD_ALLOWED_ROLE_ID)
+    ),
+):
     _ = auth_context
     return {"commands": describe_commands()}
 
@@ -89,7 +92,9 @@ async def list_commands(auth_context: dict = Depends(verify_service_api_key)):
 async def run_command(
     command_name: str,
     payload: CommandRequest,
-    auth_context: dict = Depends(verify_service_api_key),
+    auth_context: dict = Depends(
+        discord_authorization_wrapper(require_admin=True, required_role_id=DISCORD_ALLOWED_ROLE_ID)
+    ),
 ):
     _ = auth_context
     try:

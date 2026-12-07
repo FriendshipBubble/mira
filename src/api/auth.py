@@ -2,8 +2,9 @@ import secrets
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import Cookie, Header, HTTPException, Response
+from fastapi import Cookie, Header, HTTPException, Request, Response
 
+from api.discord_http import discord_oauth_get
 from config import (
     ADMINISTRATOR_PERMISSION,
     DISCORD_ADMIN_GUILD_ID,
@@ -22,7 +23,7 @@ async def verify_service_api_key(x_api_key: str | None = Header(default=None)) -
     """Auth for machine callers (e.g. the frontend's background worker) that
     cannot complete an interactive Discord OAuth flow. Uses a static shared
     secret instead of a per-user token."""
-    if not x_api_key or not secrets.compare_digest(x_api_key, SERVICE_API_KEY):
+    if not SERVICE_API_KEY or not x_api_key or not secrets.compare_digest(x_api_key, SERVICE_API_KEY):
         raise HTTPException(status_code=401, detail="Missing or invalid X-API-Key header")
     return {"auth_type": "service"}
 
@@ -129,29 +130,17 @@ async def get_discord_user_from_token(token: str | None) -> dict:
             detail="Provide access_token query param or Authorization: Bearer <token>",
         )
 
-    async with httpx.AsyncClient(timeout=15) as client:
-        response = await client.get(
-            "https://discord.com/api/users/@me",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-
-    if response.status_code >= 400:
-        raise HTTPException(status_code=400, detail=f"Discord API call failed: {response.text}")
-
-    return response.json()
+    return await discord_oauth_get(
+        token, "/users/@me",
+        forbidden_detail="Discord session expired or invalid; sign in again", forbidden_status=401,
+    )
 
 
 async def get_user_guilds_from_token(token: str) -> list[dict]:
-    async with httpx.AsyncClient(timeout=15) as client:
-        response = await client.get(
-            "https://discord.com/api/users/@me/guilds",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-
-    if response.status_code >= 400:
-        raise HTTPException(status_code=403, detail="Failed to verify guild permissions for user")
-
-    return response.json()
+    return await discord_oauth_get(
+        token, "/users/@me/guilds",
+        forbidden_detail="Discord guild access denied. Ensure OAuth scope includes guilds, then sign out and in again.",
+    )
 
 
 def target_guild_entry(guilds: list[dict]) -> dict:
@@ -174,22 +163,13 @@ def is_admin_in_target_guild(guild_entry: dict) -> bool:
 
 
 async def get_current_member_in_target_guild(token: str) -> dict:
-    async with httpx.AsyncClient(timeout=15) as client:
-        response = await client.get(
-            f"https://discord.com/api/users/@me/guilds/{DISCORD_ADMIN_GUILD_ID}/member",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-
-    if response.status_code >= 400:
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "Failed to verify role membership. Ensure OAuth scope includes "
-                "guilds.members.read and user is in the configured server."
-            ),
-        )
-
-    return response.json()
+    return await discord_oauth_get(
+        token, f"/users/@me/guilds/{DISCORD_ADMIN_GUILD_ID}/member",
+        forbidden_detail=(
+            "Failed to verify role membership. Ensure OAuth scope includes "
+            "guilds.members.read and user is in the configured server."
+        ),
+    )
 
 
 def discord_authorization_wrapper(
@@ -198,6 +178,7 @@ def discord_authorization_wrapper(
     required_role_id: str | None = None,
 ):
     async def dependency(
+        request: Request,
         access_token: str | None = None,
         authorization: str | None = Header(default=None),
         discord_access_token: str | None = Cookie(default=None, alias=DISCORD_AUTH_COOKIE_NAME),
@@ -214,6 +195,9 @@ def discord_authorization_wrapper(
             )
 
         user = await get_discord_user_from_token(token)
+        # Only trust the identity returned by Discord, never caller-supplied IDs.
+        # Set it before permission checks so denied requests can also be audited.
+        request.state.discord_user = {"id": user["id"], "username": user.get("username")}
         guilds = await get_user_guilds_from_token(token)
         target = target_guild_entry(guilds)
         is_admin = is_admin_in_target_guild(target)
